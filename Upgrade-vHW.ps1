@@ -22,6 +22,22 @@ foreach ($name in $vmNames) {
         continue
     }
 
+    # Take a pre-upgrade snapshot before changing configuration
+    $snapName = "Pre-HW-Upgrade-$targetVersion-$snapshotDate"
+    try {
+        Write-Host "Taking snapshot '$snapName' for $name..." -ForegroundColor Cyan
+        New-Snapshot -VM $vm -Name $snapName `
+            -Description "Automated snapshot prior to scheduling hardware upgrade ($currentVersion -> $targetVersion)" `
+            -Memory:$false `
+            -Confirm:$false `
+            -ErrorAction Stop | Out-Null
+        Write-Host "Snapshot created successfully for $name." -ForegroundColor Green
+    }
+    catch {
+        Write-Error "Snapshot failed for $name. Skipping hardware upgrade configuration. Error: $_"
+        continue
+    }
+
     # Configure the VirtualMachineConfigSpec
     $spec = New-Object VMware.Vim.VirtualMachineConfigSpec
     $spec.ScheduledHardwareUpgradeInfo = New-Object VMware.Vim.ScheduledHardwareUpgradeInfo
